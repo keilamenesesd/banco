@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 
 class Mediator(ABC):
     @abstractmethod
-    def validar_cartao(self, cartao: 'Card') -> bool:
+    def processar_transacao(self, cartao: 'Card', val: float) -> bool:
         pass
 
 
@@ -55,8 +55,9 @@ class Card:
         return ''.join(str(d) for d in base + [dig_ver])
 
 class Banco(Mediator):
-    def __init__(self):
+    def __init__(self, validador: ValidadorCartao | None = None):
         self.cartoes: list[Card] = []
+        self.validador = validador or ValidadorLuhn()
 
     def cadastrar_cartao(self, cartao: Card):
         self.cartoes.append(cartao)
@@ -67,7 +68,7 @@ class Banco(Mediator):
         return cartao
 
     def validar_cartao(self, cartao: Card) -> bool:
-        if not ValidadorLuhn().validar(cartao.numero):
+        if not self.validador.validar(cartao.numero):
             print(f'Banco: cartão {cartao.numero} inválido pelo algoritmo de Luhn.')
             return False
 
@@ -93,15 +94,11 @@ class Banco(Mediator):
 
 
 class PinPad:
-    def __init__(self, mediator: Banco):
+    def __init__(self, mediator: Mediator):
         self.mediator = mediator
 
     def pagar(self, cartao: Card, val: float) -> bool:
-        if not ValidadorLuhn().validar(cartao.numero):
-            print(f'PinPad: cartão {cartao.numero} falhou no Luhn.')
-            return False
-
-        print('PinPad: cartão validado pelo Luhn. Solicitando autorização ao banco...')
+        print('PinPad: solicitando autorização ao mediator...')
         return self.mediator.processar_transacao(cartao, val)
 
 
