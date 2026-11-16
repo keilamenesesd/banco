@@ -8,6 +8,30 @@ class Mediator(ABC):
         pass
 
 
+class ValidadorCartao(ABC):
+    @abstractmethod
+    def validar(self, numero: str) -> bool:
+        pass
+
+
+class ValidadorLuhn(ValidadorCartao):
+    def validar(self, numero: str) -> bool:
+        digs = [int(d) for d in str(numero) if d.isdigit()]
+        if len(digs) < 12:
+            return False
+
+        soma = 0
+        for idx, dig in enumerate(reversed(digs)):
+            val = dig
+            if idx % 2 == 1:
+                val *= 2
+                if val > 9:
+                    val -= 9
+            soma += val
+
+        return soma % 10 == 0
+
+
 class Card:
     def __init__(self, titular: str, saldo_inicial: float = 0.0, numero: str | None = None):
         self.titular = titular
@@ -30,24 +54,6 @@ class Card:
         dig_ver = (10 - (soma % 10)) % 10
         return ''.join(str(d) for d in base + [dig_ver])
 
-    @staticmethod
-    def validar_luhn(numero: str) -> bool:
-        digs = [int(d) for d in str(numero) if d.isdigit()]
-        if len(digs) < 12:
-            return False
-
-        soma = 0
-        for idx, dig in enumerate(reversed(digs)):
-            val = dig
-            if idx % 2 == 1:
-                val *= 2
-                if val > 9:
-                    val -= 9
-            soma += val
-
-        return soma % 10 == 0
-
-
 class Banco(Mediator):
     def __init__(self):
         self.cartoes: list[Card] = []
@@ -61,7 +67,7 @@ class Banco(Mediator):
         return cartao
 
     def validar_cartao(self, cartao: Card) -> bool:
-        if not Card.validar_luhn(cartao.numero):
+        if not ValidadorLuhn().validar(cartao.numero):
             print(f'Banco: cartão {cartao.numero} inválido pelo algoritmo de Luhn.')
             return False
 
@@ -91,7 +97,7 @@ class PinPad:
         self.mediator = mediator
 
     def pagar(self, cartao: Card, val: float) -> bool:
-        if not Card.validar_luhn(cartao.numero):
+        if not ValidadorLuhn().validar(cartao.numero):
             print(f'PinPad: cartão {cartao.numero} falhou no Luhn.')
             return False
 
