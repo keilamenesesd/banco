@@ -63,7 +63,13 @@ class Card:
         self.numero = numero if numero is not None else gen.gerar()
 
 
-class Banco(Mediator):
+class EmissorCartao(ABC):
+    @abstractmethod
+    def criar_cartao(self, titular: str, saldo_inicial: float = 0.0) -> 'Card':
+        pass
+
+
+class Banco(Mediator, EmissorCartao):
     def __init__(
         self,
         validador: ValidadorCartao | None = None,
@@ -117,7 +123,7 @@ class PinPad:
 
 
 class Cliente:
-    def __init__(self, nome: str, banco: Banco):
+    def __init__(self, nome: str, banco: EmissorCartao):
         self.nome = nome
         self.banco = banco
         self.cartoes = []
