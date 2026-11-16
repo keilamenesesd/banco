@@ -32,14 +32,8 @@ class ValidadorLuhn(ValidadorCartao):
         return soma % 10 == 0
 
 
-class Card:
-    def __init__(self, titular: str, saldo_inicial: float = 0.0, numero: str | None = None):
-        self.titular = titular
-        self.saldo = saldo_inicial
-        self.numero = numero if numero is not None else self.gerar_numero_luhn()
-
-    @staticmethod
-    def gerar_numero_luhn() -> str:
+class GeradorNumeroCartao:
+    def gerar(self) -> str:
         base = [random.randint(0, 9) for _ in range(15)]
         soma = 0
 
@@ -54,16 +48,36 @@ class Card:
         dig_ver = (10 - (soma % 10)) % 10
         return ''.join(str(d) for d in base + [dig_ver])
 
+
+class Card:
+    def __init__(
+        self,
+        titular: str,
+        saldo_inicial: float = 0.0,
+        numero: str | None = None,
+        gerador: GeradorNumeroCartao | None = None,
+    ):
+        self.titular = titular
+        self.saldo = saldo_inicial
+        gen = gerador or GeradorNumeroCartao()
+        self.numero = numero if numero is not None else gen.gerar()
+
+
 class Banco(Mediator):
-    def __init__(self, validador: ValidadorCartao | None = None):
+    def __init__(
+        self,
+        validador: ValidadorCartao | None = None,
+        gerador: GeradorNumeroCartao | None = None,
+    ):
         self.cartoes: list[Card] = []
         self.validador = validador or ValidadorLuhn()
+        self.gen = gerador or GeradorNumeroCartao()
 
     def cadastrar_cartao(self, cartao: Card):
         self.cartoes.append(cartao)
 
     def criar_cartao(self, titular: str, saldo_inicial: float = 0.0) -> Card:
-        cartao = Card(titular, saldo_inicial=saldo_inicial)
+        cartao = Card(titular, saldo_inicial=saldo_inicial, gerador=self.gen)
         self.cadastrar_cartao(cartao)
         return cartao
 
